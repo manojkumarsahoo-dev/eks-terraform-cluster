@@ -10,7 +10,7 @@ Creates, in `us-east-1`:
 ## 1. Prerequisites
 
 - AWS account and IAM access keys with permission to create the resources above
-- AWS CLI, Git, `kubectl` and Terraform 1.12 or newer on your computer
+- AWS CLI, Git, `kubectl` and Terraform 1.17.3 or newer on your computer
 
 ```bash
 aws configure                 # region: us-east-1

@@ -5,7 +5,7 @@ on:
 
 env:
   AWS_REGION: us-east-1
-  TF_VERSION: "1.12.2"
+  TF_VERSION: "1.17.3"
   TF_WORKING_DIR: EKS-Terraform
 
 jobs:
@@ -20,14 +20,14 @@ jobs:
       # CHECKOUT REPOSITORY
       # ============================================================
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
 
       # ============================================================
       # AWS AUTHENTICATION
       # ============================================================
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -42,7 +42,7 @@ jobs:
       # TERRAFORM SETUP
       # ============================================================
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
