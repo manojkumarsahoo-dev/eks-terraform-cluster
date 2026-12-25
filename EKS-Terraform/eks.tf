@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 }
@@ -296,7 +296,7 @@ resource "aws_eks_node_group" "node_group" {
 
 
 resource "aws_instance" "eks" {
-    ami           = "ami-02dfbd4ff395f2a1b"
+    ami           = data.aws_ssm_parameter.al2023.value
     instance_type = "t2.medium"
     subnet_id     = aws_subnet.public1.id
     vpc_security_group_ids = [aws_security_group.allow_all.id]
@@ -323,7 +323,7 @@ resource "aws_instance" "eks" {
                 kubectl version --client || true
 
                 # ----------------------------- Install eksctl -------------------------------
-                curl --silent --location "https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz" \
+                curl --silent --location "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz" \
                 | tar xz -C /tmp
 
                 mv /tmp/eksctl /usr/local/bin/eksctl
@@ -335,13 +335,30 @@ resource "aws_instance" "eks" {
   
 }
 ############################
+# LATEST AMI AND ADD-ON VERSIONS
+############################
+
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
+
+data "aws_eks_addon_version" "latest" {
+  for_each = toset(["vpc-cni", "coredns", "kube-proxy", "eks-pod-identity-agent", "aws-ebs-csi-driver"])
+
+  addon_name         = each.key
+  kubernetes_version = var.cluster_version
+  most_recent        = true
+}
+
+############################
 # EKS ADDONS
 ############################
 
 resource "aws_eks_addon" "vpc_cni" {
 
   cluster_name = aws_eks_cluster.eks.name
-  addon_name   = "vpc-cni"
+  addon_name    = "vpc-cni"
+  addon_version = data.aws_eks_addon_version.latest["vpc-cni"].version
 
   resolve_conflicts_on_update = "OVERWRITE"
 
@@ -351,7 +368,8 @@ resource "aws_eks_addon" "vpc_cni" {
 resource "aws_eks_addon" "coredns" {
 
   cluster_name = aws_eks_cluster.eks.name
-  addon_name   = "coredns"
+  addon_name    = "coredns"
+  addon_version = data.aws_eks_addon_version.latest["coredns"].version
 
   resolve_conflicts_on_update = "OVERWRITE"
 
@@ -361,7 +379,8 @@ resource "aws_eks_addon" "coredns" {
 resource "aws_eks_addon" "kube_proxy" {
 
   cluster_name = aws_eks_cluster.eks.name
-  addon_name   = "kube-proxy"
+  addon_name    = "kube-proxy"
+  addon_version = data.aws_eks_addon_version.latest["kube-proxy"].version
 
   resolve_conflicts_on_update = "OVERWRITE"
 
@@ -371,7 +390,8 @@ resource "aws_eks_addon" "kube_proxy" {
 resource "aws_eks_addon" "pod_identity" {
 
   cluster_name = aws_eks_cluster.eks.name
-  addon_name   = "eks-pod-identity-agent"
+  addon_name    = "eks-pod-identity-agent"
+  addon_version = data.aws_eks_addon_version.latest["eks-pod-identity-agent"].version
 
   resolve_conflicts_on_update = "OVERWRITE"
 
@@ -419,7 +439,8 @@ resource "aws_eks_pod_identity_association" "ebs_csi" {
 resource "aws_eks_addon" "ebs_csi" {
 
   cluster_name = aws_eks_cluster.eks.name
-  addon_name   = "aws-ebs-csi-driver"
+  addon_name    = "aws-ebs-csi-driver"
+  addon_version = data.aws_eks_addon_version.latest["aws-ebs-csi-driver"].version
   resolve_conflicts_on_update = "OVERWRITE"
 
   depends_on = [

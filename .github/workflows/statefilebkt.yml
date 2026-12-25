@@ -1,0 +1,33 @@
+name: state bucket
+
+on:
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  BUCKET: manoj-eks-tfstate-078
+
+jobs:
+  create-bucket:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Create bucket if missing
+        run: |
+          if aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+            echo "Bucket $BUCKET already exists"
+          else
+            aws s3api create-bucket --bucket "$BUCKET" --region "$AWS_REGION"
+          fi
+
+      - name: Enable versioning
+        run: |
+          aws s3api put-bucket-versioning --bucket "$BUCKET" \
+            --versioning-configuration Status=Enabled
