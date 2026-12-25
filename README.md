@@ -19,17 +19,9 @@ aws sts get-caller-identity
 
 Use the **same access keys** here and in GitHub.
 
-## 2. Create the S3 bucket for Terraform state
+## 2. Terraform state bucket
 
-Run these once in your terminal. If the name is taken, use another one here and in `EKS-Terraform/backend.tf`.
-
-```bash
-aws s3api create-bucket --bucket manoj-eks-tfstate-078 --region us-east-1
-aws s3api put-bucket-versioning --bucket manoj-eks-tfstate-078 \
-  --versioning-configuration Status=Enabled
-```
-
-`EKS-Terraform/backend.tf` is already included.
+The **state bucket** workflow (`.github/workflows/statefilebkt.yml`) creates `manoj-eks-tfstate-078` with versioning. You run it in step 5. `EKS-Terraform/backend.tf` already points to this bucket. If the name is taken, change it in both files.
 
 ## 3. Push the code
 
@@ -46,11 +38,12 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
 
-## 5. Run the workflow
+## 5. Run the workflows
 
-**Actions → infra Terraform → Run workflow**
+1. **Actions → state bucket → Run workflow**. Wait for the green tick. You only need this once.
+2. **Actions → infra Terraform → Run workflow**
 
-It runs init, validate, plan and apply. Apply runs automatically, without asking for approval. Expect it to take roughly 15 to 25 minutes.
+The second one runs init, validate, plan and apply. Apply runs automatically, without asking for approval. Expect it to take roughly 15 to 25 minutes.
 
 ## 6. Connect to the cluster
 
@@ -89,6 +82,7 @@ The state bucket is not removed by this.
 
 | Error | Fix |
 |---|---|
+| `S3 bucket ... does not exist` | Run the **state bucket** workflow first. |
 | `EntityAlreadyExists` | An IAM role with the same name exists. Delete it if unused. |
 | `InvalidAMIID.NotFound` | Put a valid Amazon Linux AMI ID for `us-east-1` in `eks.tf`. |
 | `VcpuLimitExceeded` | Request a higher EC2 vCPU quota. |
