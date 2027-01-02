@@ -137,4 +137,39 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.pas
 
 ## 8. Delete everything
 
-This stops
+This stops the charges (roughly $0.36 per hour, plus storage and data).
+
+First delete ArgoCD (and its LoadBalancer if exposed), plus any other load balancer services, ingresses, and volume claims you created, because they can block or survive `terraform destroy`:
+
+```bash
+kubectl get svc,ingress,pvc -A
+kubectl patch svc argocd-server -n argocd -p '{"spec": {"type": "ClusterIP"}}'
+kubectl delete namespace argocd
+kubectl delete svc SERVICE-NAME -n NAMESPACE
+kubectl delete pvc PVC-NAME -n NAMESPACE
+```
+
+Then run:
+
+```bash
+git pull
+cd EKS-Terraform
+terraform init
+terraform destroy
+```
+
+The state bucket is not removed by this.
+
+## Troubleshooting
+
+| Error | Fix |
+|---|---|
+| `S3 bucket ... does not exist` | Run the **state bucket** workflow first. |
+| `EntityAlreadyExists` | An IAM role with the same name exists. Delete it if unused. |
+| `InvalidAMIID.NotFound` | Put a valid Amazon Linux AMI ID for `us-east-1` in `eks.tf`. |
+| `VcpuLimitExceeded` | Request a higher EC2 vCPU quota. |
+| `kubectl` asks for credentials or is unauthorized | Use the same IAM keys that ran the workflow. |
+
+## Security note
+
+The EC2 security group allows all traffic from the internet. Restrict it to your IP before real use.
