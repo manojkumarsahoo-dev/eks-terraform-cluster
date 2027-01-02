@@ -276,10 +276,9 @@ resource "aws_eks_node_group" "node_group" {
 
   scaling_config {
 
-    desired_size = 2
-    max_size     = 2
-    min_size     = 2
-  }
+    desired_size = 4
+    max_size     = 4
+    min_size     = 4  }
 
   depends_on = [
     aws_iam_role_policy_attachment.worker_node,
