@@ -5,7 +5,7 @@ on:
 
 env:
   AWS_REGION: us-east-1
-  BUCKET: manoj-eks-tfstate
+  BUCKET: manoj-eks-tfstate-test
 
 jobs:
   create-bucket:
