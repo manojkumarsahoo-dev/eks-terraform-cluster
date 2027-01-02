@@ -61,7 +61,7 @@ Create the namespace and install ArgoCD:
 
 ```bash
 kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -n argocd -f [https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml](https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml)
 ```
 
 Verify the resources created:
@@ -104,15 +104,29 @@ replicaset.apps/argocd-dex-server-bb76f899c                   1         1       
 replicaset.apps/argocd-notifications-controller-5557f7bb5b    1         1         1       1       106m
 replicaset.apps/argocd-redis-b5d6bf5f5                        1         1         1       106m
 replicaset.apps/argocd-repo-server-56998dcf9c                 1         1         1       1       106m
-replicaset.apps/argocd-server-5985b6cf6f                      1         1         1       106m
+replicaset.apps/argocd-server-5985b6cf6f                      1         1         1       1       106m
 NAME                                             READY   AGE
 statefulset.apps/argocd-application-controller   1/1     106m
 ```
 
-Expose the ArgoCD UI using `NodePort`:
+Expose the ArgoCD UI using `LoadBalancer` (pick **one** method below, not both):
+
+**Option A — Interactive edit:**
 
 ```bash
-kubectl edit svc argocd-server -n argocd  # change type from ClusterIP to NodePort
+kubectl edit svc argocd-server -n argocd  # change type from ClusterIP to LoadBalancer
+```
+
+**Option B — Direct patch:**
+
+```bash
+kubectl patch svc argocd-server -n argocd -p '{"spec": {"type": "LoadBalancer"}}'
+```
+
+Wait until an `EXTERNAL-IP` hostname appears, then open `https://<EXTERNAL-IP>`:
+
+```bash
+kubectl get svc argocd-server -n argocd -w
 ```
 
 Get the initial `admin` password in a single command (username is `admin`):
@@ -123,37 +137,4 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.pas
 
 ## 8. Delete everything
 
-This stops the charges (roughly $0.36 per hour, plus storage and data).
-
-First delete any load balancer services and volume claims you created, because they can block or survive the destroy:
-
-```bash
-kubectl get svc,ingress,pvc -A
-kubectl delete svc SERVICE-NAME -n NAMESPACE
-kubectl delete pvc PVC-NAME -n NAMESPACE
-```
-
-Then run:
-
-```bash
-git pull
-cd EKS-Terraform
-terraform init
-terraform destroy
-```
-
-The state bucket is not removed by this.
-
-## Troubleshooting
-
-| Error | Fix |
-|---|---|
-| `S3 bucket ... does not exist` | Run the **state bucket** workflow first. |
-| `EntityAlreadyExists` | An IAM role with the same name exists. Delete it if unused. |
-| `InvalidAMIID.NotFound` | Put a valid Amazon Linux AMI ID for `us-east-1` in `eks.tf`. |
-| `VcpuLimitExceeded` | Request a higher EC2 vCPU quota. |
-| `kubectl` asks for credentials or is unauthorized | Use the same IAM keys that ran the workflow. |
-
-## Security note
-
-The EC2 security group allows all traffic from the internet. Restrict it to your IP before real use.
+This stops
